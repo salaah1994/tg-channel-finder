@@ -28,6 +28,12 @@ android.archs = arm64-v8a
 # يسمح بالاتصالات (تلكرام يستخدم منافذه الخاصة)
 android.allow_backup = 1
 
+# قبول تراخيص SDK تلقائياً وعدم محاولة تحديثه (نستخدم SDK المثبّت مسبقاً على الخادم)
+android.accept_sdk_license = True
+android.skip_update = True
+# إصدار NDK مستقر ومعروف يعمل مع python-for-android
+android.ndk = 25b
+
 log_level = 2
 
 [buildozer]

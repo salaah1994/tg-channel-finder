@@ -9,6 +9,8 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -61,9 +63,18 @@ jobs:
           export PATH="$JAVA_HOME/bin:$HOME/.local/bin:$PATH"
           buildozer android debug
 
-      - name: Upload APK
+      - name: Upload APK (artifact)
         uses: actions/upload-artifact@v4
         with:
           name: tg-channel-finder-apk
           path: bin/*.apk
           if-no-files-found: error
+
+      # ينشر الـ APK في إصدار (Release) برابط تحميل مباشر سهل على الهاتف
+      - name: Publish APK to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: أحدث نسخة - TG Channel Finder
+          body: "حمّل ملف الـ APK من الأسفل وثبّته على هاتف أندرويد."
+          files: bin/*.apk

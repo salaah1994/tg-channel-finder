@@ -1,0 +1,6 @@
+*.session
+session.txt
+config.json
+__pycache__/
+.buildozer/
+bin/

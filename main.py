@@ -17,6 +17,7 @@ from kivy.clock import Clock
 from kivy.factory import Factory
 from kivy.properties import StringProperty
 from kivy.uix.button import Button
+from kivy.core.window import Window
 
 # --- Telethon (واجهة تلكرام) ---
 try:
@@ -25,20 +26,6 @@ try:
     TELETHON_OK = True
 except Exception:
     TELETHON_OK = False
-
-# --- تشكيل النص العربي للعرض (اختياري) ---
-try:
-    import arabic_reshaper
-    from bidi.algorithm import get_display
-
-    def ar(t):
-        try:
-            return get_display(arabic_reshaper.reshape(t))
-        except Exception:
-            return t
-except Exception:
-    def ar(t):
-        return t
 
 
 def open_url(url):
@@ -278,107 +265,165 @@ ScreenManager:
 
 <LoginScreen@Screen>:
     name: 'login'
-    BoxLayout:
-        orientation: 'vertical'
-        padding: 16
-        spacing: 8
-        Label:
-            text: 'Telegram Channel Finder'
-            bold: True
+    ScrollView:
+        do_scroll_x: False
+        BoxLayout:
+            orientation: 'vertical'
+            padding: dp(20)
+            spacing: dp(14)
             size_hint_y: None
-            height: 44
-        TextInput:
-            id: api_id
-            hint_text: 'api_id (number)'
-            multiline: False
-            size_hint_y: None
-            height: 46
-        TextInput:
-            id: api_hash
-            hint_text: 'api_hash'
-            multiline: False
-            size_hint_y: None
-            height: 46
-        TextInput:
-            id: phone
-            hint_text: 'phone  e.g. +9647xxxxxxxxx'
-            multiline: False
-            size_hint_y: None
-            height: 46
-        Button:
-            text: '1) Send code'
-            size_hint_y: None
-            height: 50
-            on_release: app.send_code()
-        TextInput:
-            id: code
-            hint_text: 'code from Telegram'
-            multiline: False
-            size_hint_y: None
-            height: 46
-        TextInput:
-            id: password
-            hint_text: 'password (only if you use 2FA)'
-            password: True
-            multiline: False
-            size_hint_y: None
-            height: 46
-        Button:
-            text: '2) Login'
-            size_hint_y: None
-            height: 50
-            on_release: app.login()
-        Label:
-            id: status
-            text: ''
-            size_hint_y: None
-            height: 70
+            height: self.minimum_height
+            Label:
+                text: 'TG Channel Finder'
+                bold: True
+                font_size: dp(26)
+                color: 1, 1, 1, 1
+                size_hint_y: None
+                height: dp(60)
+            Label:
+                text: 'Sign in with your own Telegram account'
+                font_size: dp(14)
+                color: .55, .75, 1, 1
+                size_hint_y: None
+                height: dp(26)
+            Label:
+                text: 'Get api_id and api_hash from my.telegram.org'
+                font_size: dp(12)
+                color: .6, .6, .66, 1
+                size_hint_y: None
+                height: dp(24)
+            TextInput:
+                id: api_id
+                hint_text: 'api_id  (numbers only)'
+                input_filter: 'int'
+                multiline: False
+                font_size: dp(18)
+                padding: [dp(12), dp(14)]
+                size_hint_y: None
+                height: dp(54)
+            TextInput:
+                id: api_hash
+                hint_text: 'api_hash'
+                multiline: False
+                font_size: dp(18)
+                padding: [dp(12), dp(14)]
+                size_hint_y: None
+                height: dp(54)
+            TextInput:
+                id: phone
+                hint_text: 'phone  e.g. +9647xxxxxxxx'
+                multiline: False
+                font_size: dp(18)
+                padding: [dp(12), dp(14)]
+                size_hint_y: None
+                height: dp(54)
+            Button:
+                text: 'STEP 1   -   Send code'
+                font_size: dp(17)
+                bold: True
+                background_normal: ''
+                background_color: .18, .5, .86, 1
+                size_hint_y: None
+                height: dp(56)
+                on_release: app.send_code()
+            TextInput:
+                id: code
+                hint_text: 'Login code (from your Telegram app)'
+                multiline: False
+                font_size: dp(18)
+                padding: [dp(12), dp(14)]
+                size_hint_y: None
+                height: dp(54)
+            TextInput:
+                id: password
+                hint_text: 'Password (only if you enabled 2-step)'
+                password: True
+                multiline: False
+                font_size: dp(18)
+                padding: [dp(12), dp(14)]
+                size_hint_y: None
+                height: dp(54)
+            Button:
+                text: 'STEP 2   -   Login'
+                font_size: dp(17)
+                bold: True
+                background_normal: ''
+                background_color: .13, .7, .42, 1
+                size_hint_y: None
+                height: dp(56)
+                on_release: app.login()
+            Label:
+                id: status
+                text: ''
+                font_size: dp(14)
+                color: 1, .82, .3, 1
+                size_hint_y: None
+                text_size: self.width, None
+                height: max(dp(40), self.texture_size[1] + dp(12))
+                halign: 'center'
+                valign: 'top'
 
 <SearchScreen@Screen>:
     name: 'search'
     BoxLayout:
         orientation: 'vertical'
-        padding: 12
-        spacing: 6
+        padding: dp(12)
+        spacing: dp(8)
         BoxLayout:
             size_hint_y: None
-            height: 50
-            spacing: 6
+            height: dp(56)
+            spacing: dp(6)
             TextInput:
                 id: kw
                 hint_text: 'keyword'
                 multiline: False
+                font_size: dp(18)
+                padding: [dp(10), dp(14)]
             Spinner:
                 id: depth
                 text: 'normal'
                 values: ['quick', 'normal', 'deep']
                 size_hint_x: None
-                width: 110
+                width: dp(100)
+                font_size: dp(15)
             Button:
                 text: 'Search'
                 size_hint_x: None
-                width: 90
+                width: dp(92)
+                font_size: dp(16)
+                bold: True
+                background_normal: ''
+                background_color: .18, .5, .86, 1
                 on_release: app.do_search()
         Label:
             id: sstatus
             text: 'Ready'
+            font_size: dp(13)
+            color: 1, 1, 1, 1
             size_hint_y: None
-            height: 28
+            height: dp(32)
+            text_size: self.width, None
+            halign: 'left'
+            valign: 'middle'
         RecycleView:
             id: rv
             viewclass: 'ChannelButton'
             RecycleBoxLayout:
-                default_size: None, 48
+                default_size: None, dp(54)
                 default_size_hint: 1, None
                 size_hint_y: None
                 height: self.minimum_height
                 orientation: 'vertical'
+                spacing: dp(4)
 
 <ChannelButton>:
     halign: 'left'
     valign: 'middle'
-    text_size: self.width - 20, None
-    padding: 10, 4
+    text_size: self.width - dp(24), None
+    font_size: dp(15)
+    padding: [dp(12), dp(6)]
+    background_normal: ''
+    background_color: .16, .17, .22, 1
     on_release: app.open_link(self.link)
 """
 
@@ -386,6 +431,7 @@ ScreenManager:
 class ChannelFinderApp(App):
     def build(self):
         self.title = "TG Channel Finder"
+        Window.clearcolor = (0.07, 0.08, 0.11, 1)
         self.await_password = False
         self.session_file = os.path.join(self.user_data_dir, "session.txt")
         self.config_file = os.path.join(self.user_data_dir, "config.json")
@@ -406,6 +452,23 @@ class ChannelFinderApp(App):
 
     def _goto_search(self):
         Clock.schedule_once(lambda dt: setattr(self.root, 'current', 'search'))
+
+    def _fmt_err(self, e):
+        """رسائل خطأ واضحة بدل النص التقني الخام."""
+        name = type(e).__name__
+        secs = getattr(e, 'seconds', None)
+        table = {
+            'FloodWaitError': "Too many attempts. Wait %s seconds, then try once." % (secs if secs is not None else '?'),
+            'SendCodeUnavailableError': "All code-send methods were used up. Wait a few minutes, then press Send code ONCE (do not press it repeatedly).",
+            'PhoneCodeInvalidError': "Wrong code. Open your Telegram app, copy the exact login code, and re-enter it.",
+            'PhoneCodeExpiredError': "The code expired. Press 'Send code' again to get a new one.",
+            'PhoneCodeEmptyError': "Enter the login code first.",
+            'PhoneNumberInvalidError': "Invalid phone number. Use full format, e.g. +9647xxxxxxxx",
+            'PhoneNumberBannedError': "This phone number is banned by Telegram.",
+            'ApiIdInvalidError': "Invalid api_id or api_hash. Re-check them on my.telegram.org",
+            'PasswordHashInvalidError': "Wrong 2-step password. Try again.",
+        }
+        return table.get(name, "Error: %s" % e)
 
     def _load_config(self):
         try:
@@ -430,8 +493,9 @@ class ChannelFinderApp(App):
         ids.api_id.text = str(cfg.get("api_id", ""))
         ids.api_hash.text = str(cfg.get("api_hash", ""))
         ids.phone.text = str(cfg.get("phone", ""))
+        # محاولة استئناف جلسة محفوظة
         if cfg.get("api_id") and cfg.get("api_hash") and os.path.exists(self.session_file):
-            self._set_status("resuming saved session...")
+            self._set_status("Resuming saved session...")
 
             def worker():
                 try:
@@ -440,29 +504,30 @@ class ChannelFinderApp(App):
                         self._set_sstatus("Ready (signed in)")
                         self._goto_search()
                     else:
-                        self._set_status("Please sign in.")
+                        self._set_status("Please sign in below.")
                 except Exception as e:
-                    self._set_status("resume failed: %s" % e)
+                    self._set_status(self._fmt_err(e))
             threading.Thread(target=worker, daemon=True).start()
 
     # ---- تسجيل الدخول ----
     def send_code(self):
         if not self.backend:
-            self._set_status("Telethon missing.")
+            self._set_status("Telethon missing in this build.")
             return
         ids = self._ids('login')
         try:
             api_id = int(ids.api_id.text.strip())
         except ValueError:
-            self._set_status("api_id must be a number.")
+            self._set_status("api_id must be numbers only.")
             return
         api_hash = ids.api_hash.text.strip()
         phone = ids.phone.text.strip()
         if not api_hash or not phone:
-            self._set_status("Fill api_hash and phone.")
+            self._set_status("Fill api_hash and phone first.")
             return
+        self.await_password = False
         self._save_config({"api_id": api_id, "api_hash": api_hash, "phone": phone})
-        self._set_status("sending code...")
+        self._set_status("Sending code...")
 
         def worker():
             try:
@@ -471,9 +536,9 @@ class ChannelFinderApp(App):
                     self._set_sstatus("Ready (signed in)")
                     self._goto_search()
                 else:
-                    self._set_status("Code sent. Enter the code, then press Login.")
+                    self._set_status("Code sent. Open your Telegram app -> 'Telegram' chat, copy the code, type it below, then press Login. Do NOT press Send code again.")
             except Exception as e:
-                self._set_status("error: %s" % e)
+                self._set_status(self._fmt_err(e))
         threading.Thread(target=worker, daemon=True).start()
 
     def login(self):
@@ -482,6 +547,10 @@ class ChannelFinderApp(App):
         ids = self._ids('login')
         code = ids.code.text.strip()
         pw = ids.password.text.strip()
+        if not self.await_password and not code:
+            self._set_status("Enter the login code first (press Send code if you don't have it).")
+            return
+        self._set_status("Signing in...")
 
         def worker():
             try:
@@ -491,13 +560,13 @@ class ChannelFinderApp(App):
                     res = self.backend.code(code)
                     if res == "password_needed":
                         self.await_password = True
-                        self._set_status("2FA detected. Enter password, then press Login again.")
+                        self._set_status("2-step verification detected. Type your password above, then press Login again.")
                         return
                 if res == "authorized":
                     self._set_sstatus("Ready (signed in)")
                     self._goto_search()
             except Exception as e:
-                self._set_status("login error: %s" % e)
+                self._set_status(self._fmt_err(e))
         threading.Thread(target=worker, daemon=True).start()
 
     # ---- البحث ----
@@ -516,12 +585,12 @@ class ChannelFinderApp(App):
         def worker():
             try:
                 results = self.backend.search(kw, depth, progress)
-                data = [{"text": "%s  @%s" % (ar(r["title"]), r["username"]), "link": r["link"]}
+                data = [{"text": "%s   @%s" % (r["title"], r["username"]), "link": r["link"]}
                         for r in results]
                 Clock.schedule_once(lambda dt: setattr(ids.rv, 'data', data))
                 self._set_sstatus("done - results: %d (tap to open)" % len(results))
             except Exception as e:
-                self._set_sstatus("search error: %s" % e)
+                self._set_sstatus(self._fmt_err(e))
         threading.Thread(target=worker, daemon=True).start()
 
     def open_link(self, link):

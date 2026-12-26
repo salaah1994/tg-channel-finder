@@ -244,23 +244,40 @@ class Backend:
             return "authorized"
         qr = await self.client.qr_login()
         on_url(qr.url)
-        success = False
         waited = 0
-        while waited < 180:
+        while waited < 240:
+            # ننتظر قليلاً لعلّ المسح يُقبَل
             try:
-                await qr.wait(15)
-                success = True
-                break
-            except asyncio.TimeoutError:
-                waited += 15
-                try:
-                    await qr.recreate()
-                    on_url(qr.url)
-                except Exception:
-                    break
+                await qr.wait(8)
+                break  # wait() رجع = تم الدخول
             except errors.SessionPasswordNeededError:
                 return "password_needed"
-        if not success:
+            except asyncio.TimeoutError:
+                pass
+            except Exception:
+                pass
+            # الأهم: المسح قد يكون فعّل مفتاحنا مباشرة حتى لو لم يصل تحديث
+            try:
+                if await self.client.is_user_authorized():
+                    break
+            except Exception:
+                pass
+            waited += 8
+            # نجدّد الرمز كي لا تنتهي صلاحيته
+            try:
+                await qr.recreate()
+                on_url(qr.url)
+            except Exception:
+                try:
+                    if await self.client.is_user_authorized():
+                        break
+                except Exception:
+                    pass
+        try:
+            authed = await self.client.is_user_authorized()
+        except Exception:
+            authed = False
+        if not authed:
             return "qr_timeout"
         self._save_string()
         self.engine = SearchEngine(self.client)

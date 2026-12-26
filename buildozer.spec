@@ -9,7 +9,7 @@ source.include_exts = py,png,jpg,kv,atlas,ttf
 version = 0.1
 
 # المكتبات المطلوبة — كلها بايثون خالص (سهلة البناء على buildozer)
-requirements = python3,kivy,telethon,pyaes,rsa,pyasn1
+requirements = python3,kivy,telethon,pyaes,rsa,pyasn1,qrcode
 
 orientation = portrait
 fullscreen = 0

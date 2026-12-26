@@ -17,7 +17,9 @@ from kivy.clock import Clock
 from kivy.factory import Factory
 from kivy.properties import StringProperty
 from kivy.uix.button import Button
+from kivy.uix.widget import Widget
 from kivy.core.window import Window
+from kivy.graphics import Color, Rectangle
 
 # --- Telethon (واجهة تلكرام) ---
 try:
@@ -235,6 +237,35 @@ class Backend:
         self.engine = SearchEngine(self.client)
         return "authorized"
 
+    async def _qr(self, api_id, api_hash, on_url):
+        await self._ensure(api_id, api_hash)
+        if await self.client.is_user_authorized():
+            self.engine = SearchEngine(self.client)
+            return "authorized"
+        qr = await self.client.qr_login()
+        on_url(qr.url)
+        success = False
+        waited = 0
+        while waited < 180:
+            try:
+                await qr.wait(15)
+                success = True
+                break
+            except asyncio.TimeoutError:
+                waited += 15
+                try:
+                    await qr.recreate()
+                    on_url(qr.url)
+                except Exception:
+                    break
+            except errors.SessionPasswordNeededError:
+                return "password_needed"
+        if not success:
+            return "qr_timeout"
+        self._save_string()
+        self.engine = SearchEngine(self.client)
+        return "authorized"
+
     def resume(self, a, h):
         return self._submit(self._resume(a, h))
 
@@ -247,6 +278,9 @@ class Backend:
     def password(self, p):
         return self._submit(self._password(p))
 
+    def qr_login(self, a, h, on_url):
+        return self._submit(self._qr(a, h, on_url))
+
     def search(self, kw, depth, progress):
         return self._submit(self.engine.search(kw, depth, progress))
 
@@ -257,6 +291,44 @@ class ChannelButton(Button):
 
 
 Factory.register("ChannelButton", cls=ChannelButton)
+
+
+class QRWidget(Widget):
+    """يرسم مصفوفة رمز QR مباشرة على القماش (بلا صور/مكتبات رسم ثقيلة)."""
+    _matrix = None
+
+    def set_matrix(self, matrix):
+        self._matrix = matrix
+        self.bind(pos=self._redraw, size=self._redraw)
+        self._redraw()
+
+    def _redraw(self, *args):
+        self.canvas.clear()
+        m = self._matrix
+        if not m:
+            return
+        n = len(m)
+        if n == 0:
+            return
+        side = min(self.width, self.height)
+        if side <= 0:
+            return
+        cell = side / float(n)
+        ox = self.x + (self.width - side) / 2.0
+        oy = self.y + (self.height - side) / 2.0
+        with self.canvas:
+            Color(1, 1, 1, 1)
+            Rectangle(pos=(ox, oy), size=(side, side))
+            Color(0, 0, 0, 1)
+            for r, row in enumerate(m):
+                for c, val in enumerate(row):
+                    if val:
+                        # الصف 0 في الأعلى، ومحور y في Kivy من الأسفل
+                        Rectangle(pos=(ox + c * cell, oy + (n - 1 - r) * cell),
+                                  size=(cell + 0.6, cell + 0.6))
+
+
+Factory.register("QRWidget", cls=QRWidget)
 
 KV = """
 ScreenManager:
@@ -352,6 +424,31 @@ ScreenManager:
                 size_hint_y: None
                 height: dp(56)
                 on_release: app.login()
+            Label:
+                text: '-   OR   -'
+                font_size: dp(14)
+                color: .6, .6, .66, 1
+                size_hint_y: None
+                height: dp(30)
+            Label:
+                text: 'Easiest: scan QR from your Telegram app (no code needed)'
+                font_size: dp(12)
+                color: .72, .55, 1, 1
+                size_hint_y: None
+                height: dp(24)
+            Button:
+                text: 'Login with QR   (recommended)'
+                font_size: dp(16)
+                bold: True
+                background_normal: ''
+                background_color: .55, .3, .8, 1
+                size_hint_y: None
+                height: dp(56)
+                on_release: app.qr_login()
+            QRWidget:
+                id: qr
+                size_hint_y: None
+                height: dp(250)
             Label:
                 id: status
                 text: ''
@@ -565,6 +662,53 @@ class ChannelFinderApp(App):
                 if res == "authorized":
                     self._set_sstatus("Ready (signed in)")
                     self._goto_search()
+            except Exception as e:
+                self._set_status(self._fmt_err(e))
+        threading.Thread(target=worker, daemon=True).start()
+
+    # ---- تسجيل الدخول بـ QR ----
+    def qr_login(self):
+        if not self.backend:
+            self._set_status("Telethon missing in this build.")
+            return
+        ids = self._ids('login')
+        try:
+            api_id = int(ids.api_id.text.strip())
+        except ValueError:
+            self._set_status("api_id must be numbers only.")
+            return
+        api_hash = ids.api_hash.text.strip()
+        if not api_hash:
+            self._set_status("Fill api_id and api_hash first (from my.telegram.org).")
+            return
+        self.await_password = False
+        self._save_config({"api_id": api_id, "api_hash": api_hash,
+                           "phone": ids.phone.text.strip()})
+        self._set_status("Generating QR... Keep VPN ON. In Telegram: Settings -> Devices -> Link Desktop Device -> scan this code.")
+
+        def on_url(url):
+            try:
+                import qrcode
+                q = qrcode.QRCode(border=2)
+                q.add_data(url)
+                q.make(fit=True)
+                m = q.get_matrix()
+            except Exception as e:
+                self._set_status("QR error: %s" % e)
+                return
+            Clock.schedule_once(lambda dt: self._ids('login').qr.set_matrix(m))
+
+        def worker():
+            try:
+                res = self.backend.qr_login(api_id, api_hash, on_url)
+                if res == "authorized":
+                    self._set_sstatus("Ready (signed in)")
+                    self._goto_search()
+                elif res == "password_needed":
+                    self.await_password = True
+                    self._set_status("2-step password needed. Type it in the Password field above, then press 'STEP 2 - Login'.")
+                elif res == "qr_timeout":
+                    self._set_status("QR expired before scan. Press 'Login with QR' again.")
             except Exception as e:
                 self._set_status(self._fmt_err(e))
         threading.Thread(target=worker, daemon=True).start()
